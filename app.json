@@ -53,6 +53,12 @@
     "platforms": [
       "android",
       "ios"
-    ]
+    ],
+    "owner": "andreiluizthome",
+    "extra": {
+      "eas": {
+        "projectId": "7b1bcbbd-a253-4d64-a2c1-b45aedb51499"
+      }
+    }
   }
 }
