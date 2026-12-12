@@ -53,7 +53,7 @@ export async function saveProfile(db: SQLiteDatabase, profile: Profile, confirme
   });
 }
 
-export type SettingKey = 'app_lock';
+export type SettingKey = 'app_lock' | 'hide_counter';
 
 export async function getSetting(db: SQLiteDatabase, key: SettingKey): Promise<string | null> {
   const row = await db.getFirstAsync<{ value: string }>('SELECT value FROM setting WHERE key = ?', key);
@@ -72,7 +72,8 @@ export async function setSetting(db: SQLiteDatabase, key: SettingKey, value: str
 export async function deleteAllData(db: SQLiteDatabase): Promise<void> {
   await db.withTransactionAsync(async () => {
     await db.execAsync(
-      'DELETE FROM reason; DELETE FROM profile_substance; DELETE FROM profile; DELETE FROM setting;',
+      `DELETE FROM reason; DELETE FROM profile_substance; DELETE FROM profile; DELETE FROM setting;
+       DELETE FROM daily_entry; DELETE FROM custom_trigger; DELETE FROM plan_item; DELETE FROM lapse_reflection;`,
     );
   });
   await db.execAsync('VACUUM');

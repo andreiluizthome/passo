@@ -1,16 +1,49 @@
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import { useCallback, useState } from 'react';
 
 import { Body, Button, Card, Screen, Title } from '@/components/ui';
-import { dayInPasso, GOALS, toLocalDate } from '@/domain/profile';
+import { getSetting } from '@/db/repository';
+import { listEntries } from '@/db/tracking';
+import type { DailyEntry } from '@/domain/daily';
+import { GOALS, toLocalDate } from '@/domain/profile';
+import { addDays, computeProgress, milestoneMessage, nextMilestone, RISK_MESSAGES, riskAlert } from '@/domain/progress';
 import { substanceLabel } from '@/domain/substances';
 import { useProfile } from '@/state/profile';
 
-export default function Inicio() {
-  const { profile } = useProfile();
-  if (!profile) return null;
+const days = (n: number) => (n === 1 ? '1 dia' : `${n} dias`);
 
-  const day = dayInPasso(profile.startedOn, toLocalDate(new Date()));
+export default function Inicio() {
+  const db = useSQLiteContext();
+  const { profile } = useProfile();
+  const [entries, setEntries] = useState<DailyEntry[] | null>(null);
+  const [hideCounter, setHideCounter] = useState(false);
+  const today = toLocalDate(new Date());
+
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      Promise.all([listEntries(db), getSetting(db, 'hide_counter')]).then(([list, hide]) => {
+        if (!active) return;
+        setEntries(list);
+        setHideCounter(hide === '1');
+      });
+      return () => {
+        active = false;
+      };
+    }, [db]),
+  );
+
+  if (!profile || !entries) return null;
+
+  const progress = computeProgress(entries, profile.startedOn, today, profile.goal);
+  const milestone = milestoneMessage(progress.streak);
+  const next = nextMilestone(progress.streak);
+  const risk = riskAlert(entries, today);
   const goal = GOALS.find((g) => g.id === profile.goal);
+  const yesterday = addDays(today, -1);
+  const hasToday = entries.some((e) => e.date === today);
+  const missingYesterday = yesterday >= profile.startedOn && !entries.some((e) => e.date === yesterday);
   const substances = profile.substances
     .map((s) => (s === 'outras' && profile.otherSubstance ? profile.otherSubstance : substanceLabel(s)))
     .join(', ');
@@ -18,15 +51,45 @@ export default function Inicio() {
   return (
     <Screen footer={<Button label="Configurações" variant="secondary" onPress={() => router.push('/configuracoes')} />}>
       <Title>Olá, {profile.nickname}</Title>
-      <Card>
-        <Body secondary>Você está no PASSO há</Body>
-        <Title>{day === 1 ? '1 dia' : `${day} dias`}</Title>
-      </Card>
+
+      {risk ? (
+        <Card>
+          <Body>{RISK_MESSAGES[risk]}</Body>
+          <Button label="Abrir meu plano" onPress={() => router.push('/plano')} />
+        </Card>
+      ) : null}
+
+      {hideCounter ? null : (
+        <Card>
+          <Title>{days(progress.streak)}</Title>
+          <Body secondary>{progress.label.streak}</Body>
+          <Body>
+            {days(progress.totalGood)} {progress.label.total}, de {days(progress.totalDays)} no PASSO.
+          </Body>
+          {milestone ? <Body>{milestone}</Body> : null}
+          {!milestone && next ? <Body secondary>Próximo marco: {days(next)}.</Body> : null}
+        </Card>
+      )}
+
+      <Button
+        label={hasToday ? 'Editar o registro de hoje' : 'Registrar o dia de hoje'}
+        onPress={() => router.push({ pathname: '/registro', params: { data: today } })}
+      />
+      {missingYesterday ? (
+        <Button
+          label="Registrar ontem"
+          variant="secondary"
+          onPress={() => router.push({ pathname: '/registro', params: { data: yesterday } })}
+        />
+      ) : null}
+      <Button label="Meu plano" variant="secondary" onPress={() => router.push('/plano')} />
+
       <Card>
         <Body secondary>Sua meta</Body>
         <Body>{goal?.label}</Body>
         <Body secondary>Cuidando de: {substances}</Body>
       </Card>
+
       {profile.reasons.length > 0 ? (
         <Card>
           <Body secondary>Seus motivos</Body>

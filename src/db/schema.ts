@@ -28,6 +28,39 @@ const MIGRATIONS: string[] = [
     value TEXT NOT NULL
   );
   `,
+  `
+  CREATE TABLE daily_entry (
+    date TEXT PRIMARY KEY,
+    mood INTEGER CHECK (mood BETWEEN 1 AND 5),
+    mood_words TEXT NOT NULL DEFAULT '[]',
+    craving INTEGER CHECK (craving BETWEEN 0 AND 10),
+    use_status TEXT CHECK (use_status IN ('none', 'within', 'over')),
+    used_substances TEXT NOT NULL DEFAULT '[]',
+    amount TEXT NOT NULL DEFAULT '',
+    triggers TEXT NOT NULL DEFAULT '[]',
+    slept_well INTEGER,
+    took_medication INTEGER,
+    note TEXT NOT NULL DEFAULT '',
+    updated_at TEXT NOT NULL
+  );
+  CREATE TABLE custom_trigger (
+    name TEXT PRIMARY KEY
+  );
+  CREATE TABLE plan_item (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    section TEXT NOT NULL,
+    text TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  CREATE TABLE lapse_reflection (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    date TEXT NOT NULL,
+    before TEXT NOT NULL DEFAULT '',
+    trigger TEXT NOT NULL DEFAULT '',
+    next_time TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+  );
+  `,
 ];
 
 export async function initializeDatabase(db: SQLiteDatabase): Promise<void> {

@@ -45,6 +45,9 @@ function Routes() {
       }}>
       <Stack.Protected guard={profile !== null}>
         <Stack.Screen name="index" options={{ headerShown: false }} />
+        <Stack.Screen name="registro" options={{ title: 'Registro' }} />
+        <Stack.Screen name="plano" options={{ title: 'Meu plano' }} />
+        <Stack.Screen name="lapso" options={{ title: '', headerBackVisible: false, gestureEnabled: false }} />
         <Stack.Screen name="configuracoes" options={{ title: 'Configurações' }} />
       </Stack.Protected>
       <Stack.Protected guard={profile === null}>

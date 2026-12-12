@@ -108,6 +108,40 @@ export function Field(props: TextInputProps & { label: string }) {
   );
 }
 
+export function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+  const c = usePalette();
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: selected }}
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={[
+        styles.chip,
+        { borderColor: selected ? c.primary : c.border, backgroundColor: selected ? c.primarySoft : c.surface },
+      ]}>
+      <Text style={[styles.chipLabel, { color: c.text }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+export function Row({ children }: PropsWithChildren) {
+  return <View style={styles.row}>{children}</View>;
+}
+
+export function Section({ title, hint, children }: PropsWithChildren<{ title: string; hint?: string }>) {
+  const c = usePalette();
+  return (
+    <View style={styles.section}>
+      <Text accessibilityRole="header" style={[styles.sectionTitle, { color: c.text }]}>
+        {title}
+      </Text>
+      {hint ? <Text style={[styles.hint, { color: c.textSecondary }]}>{hint}</Text> : null}
+      {children}
+    </View>
+  );
+}
+
 export function Card({ children }: PropsWithChildren) {
   const c = usePalette();
   return <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>{children}</View>;
@@ -133,5 +167,11 @@ const styles = StyleSheet.create({
   field: { gap: space.xs },
   fieldLabel: { fontSize: 15 },
   input: { borderWidth: 1.5, borderRadius: radius, padding: space.md, fontSize: 17, minHeight: 52 },
+  chip: { borderWidth: 1.5, borderRadius: 999, paddingVertical: space.sm, paddingHorizontal: space.md, minHeight: 44, justifyContent: 'center' },
+  chipLabel: { fontSize: 16 },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  section: { gap: space.sm, marginTop: space.sm },
+  sectionTitle: { fontSize: 19, fontWeight: '700' },
+  hint: { fontSize: 15, lineHeight: 21 },
   card: { borderWidth: 1, borderRadius: radius, padding: space.md, gap: space.sm },
 });
