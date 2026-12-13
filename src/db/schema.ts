@@ -61,6 +61,13 @@ const MIGRATIONS: string[] = [
     created_at TEXT NOT NULL
   );
   `,
+  `
+  CREATE TABLE contact (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    phone TEXT NOT NULL
+  );
+  `,
 ];
 
 export async function initializeDatabase(db: SQLiteDatabase): Promise<void> {

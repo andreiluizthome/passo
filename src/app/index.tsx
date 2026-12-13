@@ -51,6 +51,7 @@ export default function Inicio() {
   return (
     <Screen footer={<Button label="Configurações" variant="secondary" onPress={() => router.push('/configuracoes')} />}>
       <Title>Olá, {profile.nickname}</Title>
+      <Button label="Preciso de ajuda agora" variant="danger" onPress={() => router.push('/crise')} />
 
       {risk ? (
         <Card>
@@ -83,6 +84,7 @@ export default function Inicio() {
         />
       ) : null}
       <Button label="Meu plano" variant="secondary" onPress={() => router.push('/plano')} />
+      <Button label="Achar um CAPS perto de mim" variant="secondary" onPress={() => router.push('/caps')} />
 
       <Card>
         <Body secondary>Sua meta</Body>

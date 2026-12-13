@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -109,7 +110,7 @@ export default function Plano() {
           <Body>CVV: 188, de graça e a qualquer hora.</Body>
           <Button label="Ligar para o CVV (188)" onPress={() => Linking.openURL(`tel:${CVV_PHONE}`)} />
         </Card>
-        <Body secondary>Em breve: até 3 pessoas de confiança.</Body>
+        <Button label="Minhas pessoas de confiança" variant="secondary" onPress={() => router.push('/contatos')} />
       </Section>
     </Screen>
   );

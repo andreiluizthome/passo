@@ -44,6 +44,12 @@
         {
           "faceIDPermission": "O PASSO usa o Face ID para proteger seus registros."
         }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "O PASSO usa sua localização só no celular, para achar o CAPS mais perto. Ela não é enviada para ninguém."
+        }
       ]
     ],
     "experiments": {
