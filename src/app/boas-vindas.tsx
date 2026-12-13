@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 
@@ -99,6 +100,7 @@ function AgeStep({ draft, update }: StepProps) {
       <Body>Você tem 18 anos ou mais?</Body>
       <Choice label="Sim, tenho 18 anos ou mais" selected={draft.isAdult === true} onPress={() => update({ isAdult: true })} />
       <Choice label="Não" selected={false} onPress={() => update({ isAdult: false })} />
+      <Button label="Já uso o PASSO e tenho uma cópia" variant="secondary" onPress={() => router.push('/copia')} />
     </>
   );
 }

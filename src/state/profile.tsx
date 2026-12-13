@@ -9,6 +9,8 @@ type ProfileState = {
   profile: Profile | null;
   save: (profile: Profile) => Promise<void>;
   eraseEverything: () => Promise<void>;
+  /** Reads the profile again, e.g. after restoring a backup. */
+  reload: () => Promise<void>;
 };
 
 const ProfileContext = createContext<ProfileState | null>(null);
@@ -41,7 +43,12 @@ export function ProfileProvider({ children }: PropsWithChildren) {
     setProfile(null);
   }, [db]);
 
-  const value = useMemo(() => ({ loading, profile, save, eraseEverything }), [loading, profile, save, eraseEverything]);
+  const reload = useCallback(async () => setProfile(await loadProfile(db)), [db]);
+
+  const value = useMemo(
+    () => ({ loading, profile, save, eraseEverything, reload }),
+    [loading, profile, save, eraseEverything, reload],
+  );
   return <ProfileContext.Provider value={value}>{children}</ProfileContext.Provider>;
 }
 

@@ -3,6 +3,8 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import type { Goal, Profile } from '@/domain/profile';
 import { isSubstanceId, sortSubstances } from '@/domain/substances';
 
+import { DATA_TABLES } from './schema';
+
 type ProfileRow = {
   nickname: string;
   goal: Goal;
@@ -71,10 +73,7 @@ export async function setSetting(db: SQLiteDatabase, key: SettingKey, value: str
 /** "Apagar tudo": removes every record the patient made on this phone. */
 export async function deleteAllData(db: SQLiteDatabase): Promise<void> {
   await db.withTransactionAsync(async () => {
-    await db.execAsync(
-      `DELETE FROM reason; DELETE FROM profile_substance; DELETE FROM profile; DELETE FROM setting;
-       DELETE FROM daily_entry; DELETE FROM custom_trigger; DELETE FROM plan_item; DELETE FROM lapse_reflection; DELETE FROM contact;`,
-    );
+    for (const table of DATA_TABLES) await db.execAsync(`DELETE FROM ${table}`);
   });
   await db.execAsync('VACUUM');
 }

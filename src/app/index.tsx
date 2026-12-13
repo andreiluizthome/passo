@@ -84,6 +84,8 @@ export default function Inicio() {
         />
       ) : null}
       <Button label="Meu plano" variant="secondary" onPress={() => router.push('/plano')} />
+      <Button label="Lembretes de consulta e remédio" variant="secondary" onPress={() => router.push('/lembretes')} />
+      <Button label="Anotações para a consulta" variant="secondary" onPress={() => router.push('/anotacoes')} />
       <Button label="Achar um CAPS perto de mim" variant="secondary" onPress={() => router.push('/caps')} />
 
       <Card>

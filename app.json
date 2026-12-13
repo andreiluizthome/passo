@@ -50,6 +50,13 @@
         {
           "locationWhenInUsePermission": "O PASSO usa sua localização só no celular, para achar o CAPS mais perto. Ela não é enviada para ninguém."
         }
+      ],
+      "expo-sharing",
+      [
+        "expo-notifications",
+        {
+          "color": "#2F6F6A"
+        }
       ]
     ],
     "experiments": {

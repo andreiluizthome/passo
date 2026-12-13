@@ -1,4 +1,5 @@
 import { useSQLiteContext } from 'expo-sqlite';
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert } from 'react-native';
 
@@ -63,6 +64,7 @@ export default function Configuracoes() {
       <Card>
         <Body>Seus dados</Body>
         <Body secondary>Ficam só neste celular, protegidos. O PASSO não envia nada para a internet.</Body>
+        <Button label="Cópia de segurança" variant="secondary" onPress={() => router.push('/copia')} />
         <Button label="Apagar todos os dados" variant="danger" onPress={confirmErase} />
       </Card>
     </Screen>

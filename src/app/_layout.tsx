@@ -9,6 +9,7 @@ import { Body, Title } from '@/components/ui';
 import { DATABASE_NAME, initializeDatabase } from '@/db/schema';
 import { AppLockProvider } from '@/state/app-lock';
 import { ProfileProvider, useProfile } from '@/state/profile';
+import { ReminderBridge } from '@/state/reminders';
 import { space, usePalette } from '@/theme';
 
 export default function RootLayout() {
@@ -36,28 +37,31 @@ function Routes() {
   const c = usePalette();
   if (loading) return null;
   return (
-    <Stack
-      screenOptions={{
-        headerStyle: { backgroundColor: c.background },
-        headerTintColor: c.text,
-        contentStyle: { backgroundColor: c.background },
-        headerShadowVisible: false,
-        headerRight: () => <HelpButton />,
-      }}>
-      <Stack.Protected guard={profile !== null}>
-        <Stack.Screen name="index" options={{ headerShown: false }} />
-        <Stack.Screen name="registro" options={{ title: 'Registro' }} />
-        <Stack.Screen name="plano" options={{ title: 'Meu plano' }} />
-        <Stack.Screen name="lapso" options={{ title: '', headerBackVisible: false, gestureEnabled: false }} />
-        <Stack.Screen name="crise" options={{ title: 'Ajuda agora', presentation: 'modal', headerRight: () => null }} />
-        <Stack.Screen name="contatos" options={{ title: 'Pessoas de confiança' }} />
-        <Stack.Screen name="caps" options={{ title: 'CAPS perto de mim' }} />
-        <Stack.Screen name="configuracoes" options={{ title: 'Configurações' }} />
-      </Stack.Protected>
-      <Stack.Protected guard={profile === null}>
-        <Stack.Screen name="boas-vindas" options={{ headerShown: false }} />
-      </Stack.Protected>
-    </Stack>
+    <>
+      <Stack
+        screenOptions={{
+          headerStyle: { backgroundColor: c.background },
+          headerTintColor: c.text,
+          contentStyle: { backgroundColor: c.background },
+          headerShadowVisible: false,
+          headerRight: () => <HelpButton />,
+        }}>
+        <Stack.Protected guard={profile !== null}>
+          <Stack.Screen name="index" options={{ headerShown: false }} />
+          <Stack.Screen name="registro" options={{ title: 'Registro' }} />
+          <Stack.Screen name="plano" options={{ title: 'Meu plano' }} />
+          <Stack.Screen name="lapso" options={{ title: '', headerBackVisible: false, gestureEnabled: false }} />
+          <Stack.Screen name="crise" options={{ title: 'Ajuda agora', presentation: 'modal', headerRight: () => null }} />
+          <Stack.Screen name="contatos" options={{ title: 'Pessoas de confiança' }} />
+          <Stack.Screen name="caps" options={{ title: 'CAPS perto de mim' }} />
+          <Stack.Screen name="configuracoes" options={{ title: 'Configurações' }} />
+        </Stack.Protected>
+        <Stack.Protected guard={profile === null}>
+          <Stack.Screen name="boas-vindas" options={{ headerShown: false }} />
+        </Stack.Protected>
+      </Stack>
+      {profile ? <ReminderBridge /> : null}
+    </>
   );
 }
 

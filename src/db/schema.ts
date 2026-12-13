@@ -68,7 +68,61 @@ const MIGRATIONS: string[] = [
     phone TEXT NOT NULL
   );
   `,
+  `
+  CREATE TABLE appointment (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind TEXT NOT NULL,
+    starts_at TEXT NOT NULL,
+    place TEXT NOT NULL DEFAULT '',
+    note TEXT NOT NULL DEFAULT '',
+    attended INTEGER
+  );
+  CREATE TABLE medication (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    dose TEXT NOT NULL DEFAULT '',
+    times TEXT NOT NULL DEFAULT '[]',
+    start_on TEXT NOT NULL,
+    end_on TEXT,
+    stock REAL,
+    units_per_dose REAL NOT NULL DEFAULT 1,
+    side_effects TEXT NOT NULL DEFAULT ''
+  );
+  CREATE TABLE dose_log (
+    medication_id INTEGER NOT NULL,
+    date TEXT NOT NULL,
+    time TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('taken', 'skipped')),
+    logged_at TEXT NOT NULL,
+    PRIMARY KEY (medication_id, date, time)
+  );
+  CREATE TABLE note (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    text TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    discussed INTEGER NOT NULL DEFAULT 0
+  );
+  `,
 ];
+
+export const SCHEMA_VERSION = MIGRATIONS.length;
+
+/** Every table with the patient's data, in an order safe to restore. */
+export const DATA_TABLES = [
+  'profile',
+  'profile_substance',
+  'reason',
+  'setting',
+  'daily_entry',
+  'custom_trigger',
+  'plan_item',
+  'lapse_reflection',
+  'contact',
+  'appointment',
+  'medication',
+  'dose_log',
+  'note',
+] as const;
 
 export async function initializeDatabase(db: SQLiteDatabase): Promise<void> {
   // Must be the first statement on the connection.
