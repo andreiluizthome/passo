@@ -19,34 +19,60 @@ export type Progress = {
   totalGood: number;
   /** Dias desde o início no PASSO. */
   totalDays: number;
+  /** Dias sem uso informados pela pessoa, antes de começar o PASSO (já somados em totalGood). */
+  priorDays: number;
   label: { streak: string; total: string };
 };
 
 /**
  * Days with no record count as good days: the person is not punished for forgetting to log.
  * Only days marked "over" break the streak.
+ *
+ * cleanSince: first day without use, as told by the person. It may be before the app was installed,
+ * so the count does not start from zero. A lapse logged after it still restarts the streak.
  */
 export function computeProgress(
   entries: readonly Pick<DailyEntry, 'date' | 'use'>[],
   startedOn: string,
   today: string,
   goal: Goal,
+  cleanSince: string | null = null,
 ): Progress {
   const totalDays = dayInPasso(startedOn, today);
   const overDates = new Set(
     entries.filter((e) => e.use === 'over' && e.date >= startedOn && e.date <= today).map((e) => e.date),
   );
   const lastOver = [...overDates].sort().at(-1);
-  const streak = lastOver ? dayNumber(today) - dayNumber(lastOver) : totalDays;
+  const since = cleanSince && cleanSince <= today ? cleanSince : startedOn;
+  const afterLapse = lastOver ? addDays(lastOver, 1) : since;
+  const streakStart = afterLapse > since ? afterLapse : since;
+  const streak = Math.max(0, dayNumber(today) - dayNumber(streakStart) + 1);
+  const priorDays = since < startedOn ? dayNumber(startedOn) - dayNumber(since) : 0;
   return {
     streak,
-    totalGood: Math.max(0, totalDays - overDates.size),
+    totalGood: priorDays + Math.max(0, totalDays - overDates.size),
     totalDays,
+    priorDays,
     label:
       goal === 'abstinencia'
         ? { streak: 'dias seguidos sem usar', total: 'dias sem uso no total' }
         : { streak: 'dias seguidos dentro da meta', total: 'dias dentro da meta no total' },
   };
+}
+
+/** Error message for the "sem usar desde" date, or null when it is fine. */
+export function cleanSinceError(date: string | null, today: string): string | null {
+  if (!date) return 'Escreva a data no formato DD/MM/AAAA.';
+  if (date > today) return 'A data não pode ser depois de hoje.';
+  if (dayNumber(today) - dayNumber(date) > 365 * 80) return 'Confira o ano da data.';
+  return null;
+}
+
+/** Turns "how many days" into the first day without use. Today counts as one day, like the counter. */
+export function daysToDate(input: string, today: string): string | null {
+  const n = Number(input.trim());
+  if (!Number.isInteger(n) || n < 1) return null;
+  return addDays(today, -(n - 1));
 }
 
 export function nextMilestone(streak: number): number | null {

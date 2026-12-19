@@ -18,16 +18,20 @@ export default function Inicio() {
   const { profile } = useProfile();
   const [entries, setEntries] = useState<DailyEntry[] | null>(null);
   const [hideCounter, setHideCounter] = useState(false);
+  const [cleanSince, setCleanSince] = useState<string | null>(null);
   const today = toLocalDate(new Date());
 
   useFocusEffect(
     useCallback(() => {
       let active = true;
-      Promise.all([listEntries(db), getSetting(db, 'hide_counter')]).then(([list, hide]) => {
-        if (!active) return;
-        setEntries(list);
-        setHideCounter(hide === '1');
-      });
+      Promise.all([listEntries(db), getSetting(db, 'hide_counter'), getSetting(db, 'clean_since')]).then(
+        ([list, hide, since]) => {
+          if (!active) return;
+          setEntries(list);
+          setHideCounter(hide === '1');
+          setCleanSince(since);
+        },
+      );
       return () => {
         active = false;
       };
@@ -36,7 +40,8 @@ export default function Inicio() {
 
   if (!profile || !entries) return null;
 
-  const progress = computeProgress(entries, profile.startedOn, today, profile.goal);
+  const isAbstinence = profile.goal === 'abstinencia';
+  const progress = computeProgress(entries, profile.startedOn, today, profile.goal, isAbstinence ? cleanSince : null);
   const milestone = milestoneMessage(progress.streak);
   const next = nextMilestone(progress.streak);
   const risk = riskAlert(entries, today);
@@ -65,10 +70,19 @@ export default function Inicio() {
           <Title>{days(progress.streak)}</Title>
           <Body secondary>{progress.label.streak}</Body>
           <Body>
-            {days(progress.totalGood)} {progress.label.total}, de {days(progress.totalDays)} no PASSO.
+            {progress.priorDays > 0
+              ? `${days(progress.totalGood)} ${progress.label.total}, contando ${days(progress.priorDays)} antes do PASSO.`
+              : `${days(progress.totalGood)} ${progress.label.total}, de ${days(progress.totalDays)} no PASSO.`}
           </Body>
           {milestone ? <Body>{milestone}</Body> : null}
           {!milestone && next ? <Body secondary>Próximo marco: {days(next)}.</Body> : null}
+          {isAbstinence ? (
+            <Button
+              label={cleanSince ? 'Mudar a data em que parei' : 'Já estava sem usar antes? Conte aqui'}
+              variant="secondary"
+              onPress={() => router.push('/abstinencia')}
+            />
+          ) : null}
         </Card>
       )}
 
