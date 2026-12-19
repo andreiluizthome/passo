@@ -5,6 +5,11 @@ name: App de teste (Android)
 
 on:
   workflow_dispatch:
+    inputs:
+      so_link:
+        description: "Só pegar o link do último APK pronto (sem gerar outro)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -28,6 +33,7 @@ jobs:
       - run: npm ci
 
       - name: Conferir código
+        if: ${{ !inputs.so_link }}
         run: |
           npm test
           npm run typecheck
@@ -36,4 +42,15 @@ jobs:
         run: eas init --non-interactive --force
 
       - name: Gerar APK
-        run: eas build --platform android --profile preview --non-interactive --no-wait
+        if: ${{ !inputs.so_link }}
+        run: eas build --platform android --profile preview --non-interactive --wait --json > build.json
+
+      - name: Link direto do APK (abre sem conta Expo)
+        run: |
+          if [ ! -s build.json ]; then
+            eas build:list --platform android --status finished --limit 1 --non-interactive --json > build.json
+          fi
+          URL=$(node -e 'const b=JSON.parse(require("fs").readFileSync("build.json","utf8"));console.log((Array.isArray(b)?b[0]:b).artifacts.buildUrl)')
+          echo "LINK DO APK: $URL"
+          echo "### Link do APK para testadores" >> "$GITHUB_STEP_SUMMARY"
+          echo "$URL" >> "$GITHUB_STEP_SUMMARY"
