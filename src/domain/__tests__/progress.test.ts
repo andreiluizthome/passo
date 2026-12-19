@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { emptyEntry, normalizeEntry, entryError, type DailyEntry, type UseStatus } from '../daily';
-import { addDays, computeProgress, milestoneMessage, nextMilestone, riskAlert, topTriggers } from '../progress';
+import { addDays, cleanSinceError, computeProgress, daysToDate, milestoneMessage, nextMilestone, riskAlert, topTriggers } from '../progress';
 
 const use = (date: string, u: UseStatus) => ({ date, use: u });
 
@@ -35,6 +35,42 @@ describe('computeProgress', () => {
   it('ignores records before the start date', () => {
     const p = computeProgress([use('2026-11-30', 'over')], '2026-12-01', '2026-12-01', 'abstinencia');
     expect(p).toMatchObject({ streak: 1, totalGood: 1 });
+  });
+
+  it('counts days without use from before the app was installed', () => {
+    const p = computeProgress([], '2026-12-01', '2026-12-10', 'abstinencia', '2026-11-01');
+    expect(p).toMatchObject({ streak: 40, totalGood: 40, totalDays: 10, priorDays: 30 });
+  });
+
+  it('restarts the streak after a lapse logged in the app, keeping the earlier days in the total', () => {
+    const p = computeProgress([use('2026-12-05', 'over')], '2026-12-01', '2026-12-10', 'abstinencia', '2026-11-01');
+    expect(p).toMatchObject({ streak: 5, totalGood: 39, priorDays: 30 });
+  });
+
+  it('starts the streak on a date after the app start, when the person stopped later', () => {
+    const p = computeProgress([], '2026-12-01', '2026-12-10', 'abstinencia', '2026-12-08');
+    expect(p).toMatchObject({ streak: 3, priorDays: 0, totalGood: 10 });
+  });
+
+  it('ignores a date in the future', () => {
+    const p = computeProgress([], '2026-12-01', '2026-12-10', 'abstinencia', '2026-12-20');
+    expect(p).toMatchObject({ streak: 10, priorDays: 0 });
+  });
+
+  it('validates the date without use', () => {
+    expect(cleanSinceError(null, '2026-12-10')).not.toBeNull();
+    expect(cleanSinceError('2026-12-11', '2026-12-10')).not.toBeNull();
+    expect(cleanSinceError('1900-01-01', '2026-12-10')).not.toBeNull();
+    expect(cleanSinceError('2025-06-01', '2026-12-10')).toBeNull();
+  });
+
+  it('turns a number of days into the first day without use, counting today', () => {
+    expect(daysToDate('1', '2026-12-10')).toBe('2026-12-10');
+    expect(daysToDate('45', '2026-12-10')).toBe('2026-10-27');
+    expect(daysToDate('0', '2026-12-10')).toBeNull();
+    expect(daysToDate('abc', '2026-12-10')).toBeNull();
+    const p = computeProgress([], '2026-12-10', '2026-12-10', 'abstinencia', daysToDate('45', '2026-12-10'));
+    expect(p.streak).toBe(45);
   });
 });
 

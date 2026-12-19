@@ -55,6 +55,7 @@ function Routes() {
           <Stack.Screen name="contatos" options={{ title: 'Pessoas de confiança' }} />
           <Stack.Screen name="caps" options={{ title: 'CAPS perto de mim' }} />
           <Stack.Screen name="configuracoes" options={{ title: 'Configurações' }} />
+          <Stack.Screen name="abstinencia" options={{ title: 'Dias sem usar' }} />
         </Stack.Protected>
         <Stack.Protected guard={profile === null}>
           <Stack.Screen name="boas-vindas" options={{ headerShown: false }} />

@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 
@@ -13,6 +14,8 @@ import {
   type DraftField,
   type ProfileDraft,
 } from '@/domain/profile';
+import { setSetting } from '@/db/repository';
+import { cleanSinceError, daysToDate } from '@/domain/progress';
 import { SUBSTANCES, type SubstanceId } from '@/domain/substances';
 import { useProfile } from '@/state/profile';
 
@@ -28,6 +31,8 @@ const FIELDS: Record<Step, DraftField[]> = {
 
 export default function BoasVindas() {
   const { save } = useProfile();
+  const db = useSQLiteContext();
+  const [cleanDays, setCleanDays] = useState('');
   const [draft, setDraft] = useState<ProfileDraft>(EMPTY_DRAFT);
   const [stepIndex, setStepIndex] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -44,14 +49,21 @@ export default function BoasVindas() {
       const message = validateField(draft, field);
       if (message) return setError(message);
     }
+    const today = toLocalDate(new Date());
+    const cleanSince = draft.goal === 'abstinencia' && cleanDays.trim() ? daysToDate(cleanDays, today) : null;
+    if (step === 'meta' && draft.goal === 'abstinencia' && cleanDays.trim()) {
+      const problem = cleanSince ? cleanSinceError(cleanSince, today) : 'Escreva quantos dias, com números. Ex.: 45';
+      if (problem) return setError(problem);
+    }
     if (stepIndex < STEPS.length - 1) {
       setStepIndex(stepIndex + 1);
       return;
     }
-    const result = draftToProfile(draft, toLocalDate(new Date()));
+    const result = draftToProfile(draft, today);
     if (!result.ok) return setError(result.error);
     setSaving(true);
     try {
+      if (cleanSince) await setSetting(db, 'clean_since', cleanSince);
       await save(result.profile);
     } catch {
       setError('Não foi possível salvar. Tente de novo.');
@@ -82,7 +94,17 @@ export default function BoasVindas() {
       {step === 'idade' && <AgeStep draft={draft} update={update} />}
       {step === 'apelido' && <NicknameStep draft={draft} update={update} />}
       {step === 'substancias' && <SubstancesStep draft={draft} update={update} />}
-      {step === 'meta' && <GoalStep draft={draft} update={update} />}
+      {step === 'meta' && (
+        <GoalStep
+          draft={draft}
+          update={update}
+          cleanDays={cleanDays}
+          setCleanDays={(t) => {
+            setCleanDays(t);
+            setError(null);
+          }}
+        />
+      )}
       {step === 'motivos' && <ReasonsStep draft={draft} update={update} />}
     </Screen>
   );
@@ -149,7 +171,12 @@ function SubstancesStep({ draft, update }: StepProps) {
   );
 }
 
-function GoalStep({ draft, update }: StepProps) {
+function GoalStep({
+  draft,
+  update,
+  cleanDays,
+  setCleanDays,
+}: StepProps & { cleanDays: string; setCleanDays: (text: string) => void }) {
   return (
     <>
       <Title>Qual é a sua meta agora?</Title>
@@ -163,6 +190,21 @@ function GoalStep({ draft, update }: StepProps) {
           onPress={() => update({ goal: g.id })}
         />
       ))}
+      {draft.goal === 'abstinencia' ? (
+        <>
+          <Body secondary>
+            Já está sem usar? Conte há quantos dias, contando hoje, e o contador começa daí. Pode deixar em branco.
+          </Body>
+          <Field
+            label="Dias sem usar (opcional)"
+            value={cleanDays}
+            onChangeText={setCleanDays}
+            keyboardType="number-pad"
+            placeholder="45"
+            maxLength={5}
+          />
+        </>
+      ) : null}
     </>
   );
 }
